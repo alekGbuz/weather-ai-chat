@@ -1,7 +1,40 @@
 # Getting Started
 
-### Reference Documentation
-For further reference, please consider the following sections:
+## Prerequisites
+
+- Java 21+
+- [Ollama](https://ollama.com) installed and running locally
+
+## Running the Project
+
+**1. Start Ollama and pull the required model:**
+
+```bash
+ollama pull llama3.2:3b
+ollama serve
+```
+
+Ollama must be running at `http://localhost:11434` before starting the application.
+
+**2. Run the application:**
+
+```bash
+./mvnw spring-boot:run
+```
+
+**3. Chat in the console:**
+
+```
+Chat started. Type 'exit' to quit.
+> What is the weather in Madrid?
+Assistant: Sunny, 25°C in Madrid.
+> exit
+Goodbye.
+```
+
+The application only answers weather-related questions. All other topics return a fallback message.
+
+## Reference Documentation
 
 * [Official Apache Maven documentation](https://maven.apache.org/guides/index.html)
 * [Spring Boot Maven Plugin Reference Guide](https://docs.spring.io/spring-boot/4.1.0/maven-plugin)
