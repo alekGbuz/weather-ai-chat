@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class ChatService {
 
-  private static final String FALLBACK =
+  static final String FALLBACK =
     "I'm sorry, I can only answer questions about weather and forecasts.";
 
   @Autowired
