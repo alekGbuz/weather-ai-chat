@@ -7,9 +7,9 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 @Component
-public class WeatherTool {
+public class WeatherTools {
 
-  private static final Logger log = LoggerFactory.getLogger(WeatherTool.class);
+  private static final Logger log = LoggerFactory.getLogger(WeatherTools.class);
 
   @Tool(description = "Get the current weather for a given city")
   public String getCurrentWeather(@ToolParam(description = "The city name, e.g. Madrid") String city) {
