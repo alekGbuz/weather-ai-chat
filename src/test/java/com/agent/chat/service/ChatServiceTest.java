@@ -1,6 +1,7 @@
 package com.agent.chat.service;
 
 import com.agent.chat.model.TopicClassification;
+import com.agent.chat.model.WeatherResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -32,12 +33,12 @@ class ChatServiceTest {
     when(classifierClient.prompt().user(anyString()).call()
       .entity(TopicClassification.class))
       .thenReturn(new TopicClassification(true));
-    when(weatherClient.prompt().user(anyString()).call().content())
-      .thenReturn("Sunny, 25°C in Madrid.");
+    when(weatherClient.prompt().user(anyString()).call().entity(WeatherResponse.class))
+      .thenReturn(new WeatherResponse("2023-12-02", "Sunny", "25°C", "15°C"));
 
     String result = chatService.chat("What is the weather in Madrid?");
 
-    assertThat(result).isEqualTo("Sunny, 25°C in Madrid.");
+    assertThat(result).isEqualTo("2023-12-02: Sunny, High: 25°C, Low: 15°C");
   }
 
   @Test

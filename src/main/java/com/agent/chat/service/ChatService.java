@@ -1,6 +1,9 @@
 package com.agent.chat.service;
 
 import com.agent.chat.model.TopicClassification;
+import com.agent.chat.model.WeatherResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -8,6 +11,8 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class ChatService {
+
+  private static final Logger log = LoggerFactory.getLogger(ChatService.class);
 
   static final String FALLBACK =
     "I'm sorry, I can only answer questions about weather and forecasts.";
@@ -24,10 +29,21 @@ public class ChatService {
     if (!isAboutWeather(message)) {
       return FALLBACK;
     }
-    return weatherClient.prompt()
+    WeatherResponse response = weatherClient.prompt()
       .user(message)
       .call()
-      .content();
+      .entity(WeatherResponse.class);
+    log.info("Weather client response: {}", response);
+    return response != null && response.condition() != null ? formatWeatherResponse(response) : FALLBACK;
+  }
+
+  private String formatWeatherResponse(WeatherResponse r) {
+    StringBuilder sb = new StringBuilder();
+    if (r.date() != null) sb.append(r.date()).append(": ");
+    sb.append(r.condition());
+    if (r.highTemp() != null) sb.append(", High: ").append(r.highTemp());
+    if (r.lowTemp() != null) sb.append(", Low: ").append(r.lowTemp());
+    return sb.toString();
   }
 
   private boolean isAboutWeather(String message) {

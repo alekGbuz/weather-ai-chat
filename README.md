@@ -67,3 +67,8 @@ The application only answers weather-related questions. All other topics return 
 **6. `StreamReadException: Unrecognized token 'NO'` on classifier response**
 - **Reason:** The classifier system prompt instructed the model to output "YES or NO" which conflicted with `BeanOutputConverter`'s JSON format instruction — the model obeyed the system prompt and returned plain text instead of JSON.
 - **Fix:** Updated the classifier system prompt to explicitly require valid JSON output aligned with the `TopicClassification` schema, removing the "YES or NO" instruction.
+
+**7. Structured output (`WeatherResponse`) returned `null` or caused `MismatchedInputException`**
+- **Reason:** Small local models (llama3.2:3b) do not reliably follow JSON schema instructions from `BeanOutputConverter` alone — they produce nested objects, wrong field names, or trailing JSON tokens.
+- **Fix:** Use `OllamaChatOptions.builder().format("json").build()` via `.defaultOptions()` in `ClientConfig` to enforce JSON mode at the Ollama API level. This constrains token generation to valid JSON regardless of the prompt, making `.entity(WeatherResponse.class)` reliable.
+
