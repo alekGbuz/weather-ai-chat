@@ -7,5 +7,7 @@ public record WeatherResponse(
     String date,
     String condition,
     @JsonProperty("high_temp") String highTemp,
-    @JsonProperty("low_temp") String lowTemp
+    @JsonProperty("low_temp") String lowTemp,
+    String humidity,
+    String wind
 ) {}

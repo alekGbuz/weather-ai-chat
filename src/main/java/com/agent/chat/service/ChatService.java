@@ -1,5 +1,6 @@
 package com.agent.chat.service;
 
+import com.agent.chat.model.EvaluationResult;
 import com.agent.chat.model.TopicClassification;
 import com.agent.chat.model.TopicClassification.Topic;
 import com.agent.chat.model.WeatherResponse;
@@ -22,10 +23,6 @@ public class ChatService {
     "I'm sorry, I can only answer questions about weather and forecasts.";
 
   @Autowired
-  @Qualifier("weatherClient")
-  private ChatClient weatherClient;
-
-  @Autowired
   @Qualifier("classifierClient")
   private ChatClient classifierClient;
 
@@ -35,6 +32,9 @@ public class ChatService {
 
   @Autowired
   private WeatherMemoryService weatherMemoryService;
+
+  @Autowired
+  private WeatherService weatherService;
 
   public String chat(String message) {
     TopicClassification classification = classify(message);
@@ -48,16 +48,22 @@ public class ChatService {
   }
 
   private String handleWeather(String message) {
-    WeatherResponse response = weatherClient.prompt()
-      .user(message)
-      .call()
-      .entity(WeatherResponse.class);
-    log.info("Weather client response: {}", response);
+    EvaluationResult result = weatherService.runEvalLoop(message);
+    WeatherResponse response = result.response();
+    log.info("Weather eval result: attempt={}, score={}/7, passed={}", result.attempt(), result.score(), result.passed());
     if (response != null && response.condition() != null) {
       weatherMemoryService.store(response);
-      return formatWeatherResponse(response);
+      return formatWeatherResponse(response) + "\n" + formatEvalNotification(result);
     }
     return FALLBACK;
+  }
+
+  private String formatEvalNotification(EvaluationResult result) {
+    if (result.passed()) {
+      return "[Quality: " + result.score() + "/7 | Passed on attempt " + result.attempt() + "]";
+    }
+    return "[Quality: " + result.score() + "/7 | Incomplete after " + result.attempt()
+        + " attempts | Missing: " + result.missingFields() + "]";
   }
 
   private String handleHistory(String message) {
@@ -91,6 +97,8 @@ public class ChatService {
     sb.append(r.condition());
     if (r.highTemp() != null) sb.append(", High: ").append(r.highTemp());
     if (r.lowTemp() != null) sb.append(", Low: ").append(r.lowTemp());
+    if (r.humidity() != null) sb.append(", Humidity: ").append(r.humidity());
+    if (r.wind() != null) sb.append(", Wind: ").append(r.wind());
     return sb.toString();
   }
 

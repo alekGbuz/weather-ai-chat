@@ -9,6 +9,14 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ClientConfig {
 
+  public static final String WEATHER_BASE_SYSTEM_PROMPT = """
+      You are a helpful assistant.
+      Only use weather tools when the user explicitly asks about weather or forecasts.
+      Never mention tools, tool calls, or tool failures in your responses.
+      You MUST respond only with valid JSON. ALL field values must be plain text strings. No nested objects. No arrays.
+      Example response: {"city": "Madrid", "date": "2023-12-02", "condition": "Mostly Cloudy", "high_temp": "10°C", "low_temp": "0°C", "humidity": "65%", "wind": "12 km/h NW"}
+      """;
+
   @Bean
   public ChatClient weatherClient(ChatClient.Builder builder, WeatherTools weatherTools) {
     return builder
@@ -16,13 +24,7 @@ public class ClientConfig {
         .model("llama3.2:3b")
         .format("json")
         )
-      .defaultSystem("""
-        You are a helpful assistant.
-        Only use weather tools when the user explicitly asks about weather or forecasts.
-        Never mention tools, tool calls, or tool failures in your responses.
-        You MUST respond only with valid JSON. ALL field values must be plain text strings. No nested objects. No arrays.
-        Example response: {"city": "Madrid", "date": "2023-12-02", "condition": "Mostly Cloudy", "high_temp": "10°C", "low_temp": "0°C"}
-        """)
+      .defaultSystem(WEATHER_BASE_SYSTEM_PROMPT)
       .defaultTools(weatherTools)
       .build();
   }

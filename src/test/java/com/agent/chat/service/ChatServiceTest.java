@@ -1,5 +1,6 @@
 package com.agent.chat.service;
 
+import com.agent.chat.model.EvaluationResult;
 import com.agent.chat.model.TopicClassification;
 import com.agent.chat.model.TopicClassification.Topic;
 import com.agent.chat.model.WeatherResponse;
@@ -9,7 +10,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.client.ChatClient;
-
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,9 +24,6 @@ import static org.mockito.Mockito.when;
 class ChatServiceTest {
 
   @Mock(answer = RETURNS_DEEP_STUBS)
-  private ChatClient weatherClient;
-
-  @Mock(answer = RETURNS_DEEP_STUBS)
   private ChatClient classifierClient;
 
   @Mock(answer = RETURNS_DEEP_STUBS)
@@ -35,21 +32,26 @@ class ChatServiceTest {
   @Mock
   private WeatherMemoryService weatherMemoryService;
 
+  @Mock
+  private WeatherService weatherService;
+
   @InjectMocks
   private ChatService chatService;
 
   @Test
-  void chat_whenWeatherQuestion_returnsWeatherResponse() {
+  void chat_whenWeatherQuestion_returnsWeatherResponseWithEvalNotification() {
+    WeatherResponse response = new WeatherResponse("Madrid", "2023-12-02", "Sunny", "25°C", "15°C", "65%", "12 km/h NW");
     when(classifierClient.prompt().user(anyString()).call()
       .entity(TopicClassification.class))
       .thenReturn(new TopicClassification(Topic.WEATHER));
-    when(weatherClient.prompt().user(anyString()).call().entity(WeatherResponse.class))
-      .thenReturn(new WeatherResponse("Madrid", "2023-12-02", "Sunny", "25°C", "15°C"));
+    when(weatherService.runEvalLoop(anyString()))
+      .thenReturn(new EvaluationResult(1, 7, true, List.of(), response));
 
     String result = chatService.chat("What is the weather in Madrid?");
 
-    assertThat(result).isEqualTo("Madrid 2023-12-02: Sunny, High: 25°C, Low: 15°C");
-    verify(weatherMemoryService).store(new WeatherResponse("Madrid", "2023-12-02", "Sunny", "25°C", "15°C"));
+    assertThat(result).isEqualTo(
+        "Madrid 2023-12-02: Sunny, High: 25°C, Low: 15°C, Humidity: 65%, Wind: 12 km/h NW\n[Quality: 7/7 | Passed on attempt 1]");
+    verify(weatherMemoryService).store(response);
   }
 
   @Test
@@ -58,14 +60,14 @@ class ChatServiceTest {
       .entity(TopicClassification.class))
       .thenReturn(new TopicClassification(Topic.WEATHER_HISTORY));
     when(weatherMemoryService.getAll())
-      .thenReturn(List.of(new WeatherResponse("Madrid", "2023-12-02", "Sunny", "25°C", "15°C")));
+      .thenReturn(List.of(new WeatherResponse("Madrid", "2023-12-02", "Sunny", "25°C", "15°C", null, null)));
     when(historyClient.prompt().system(anyString()).user(anyString()).call().content())
       .thenReturn("You asked about Madrid on 2023-12-02: Sunny, High: 25°C, Low: 15°C");
 
     String result = chatService.chat("What weather data have I asked about?");
 
     assertThat(result).isEqualTo("You asked about Madrid on 2023-12-02: Sunny, High: 25°C, Low: 15°C");
-    verify(weatherClient, never()).prompt();
+    verify(weatherService, never()).runEvalLoop(any());
     verify(weatherMemoryService, never()).store(any());
   }
 
@@ -78,7 +80,7 @@ class ChatServiceTest {
     String result = chatService.chat("I want to buy a car.");
 
     assertThat(result).isEqualTo(ChatService.FALLBACK);
-    verify(weatherClient, never()).prompt();
+    verify(weatherService, never()).runEvalLoop(any());
     verify(weatherMemoryService, never()).store(any());
   }
 
@@ -91,7 +93,7 @@ class ChatServiceTest {
     String result = chatService.chat("Something unrelated.");
 
     assertThat(result).isEqualTo(ChatService.FALLBACK);
-    verify(weatherClient, never()).prompt();
+    verify(weatherService, never()).runEvalLoop(any());
     verify(weatherMemoryService, never()).store(any());
   }
 
